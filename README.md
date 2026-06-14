@@ -1,39 +1,55 @@
 # ICQSR 2026 Wind Power Forecasting
 
-This repository contains the source code for our solution to the ICQSR 2026 Data Challenge on wind turbine power forecasting.
+This directory contains the standalone source code used for the ICQSR 2026 wind
+turbine power forecasting submission and for regenerating the figures/tables
+referenced by the technical report.
 
-The task is to predict turbine-level active power for two wind farms over a 288-step forecasting horizon. Our method trains one model per wind farm and uses a teacher-guided status-gated temporal convolutional network. The teacher model uses all training-available SCADA features, while the deployed student model only uses features available at test time.
+The task is to predict turbine-level active power for two wind farms over a
+288-step forecasting horizon. The method trains one model per wind farm and uses
+a teacher-guided status-gated temporal convolutional network. The teacher uses
+all training-available SCADA features, while the deployed student uses only
+features available in the test templates.
 
-## Method Overview
+## Operating Environment
 
-The forecasting pipeline contains the following components:
+- OS: Linux is recommended; the code uses only standard Python file paths and
+  should also run on macOS/Windows with the same Python packages.
+- Python: 3.10 or newer.
+- Hardware: CPU is sufficient for smoke tests. CUDA GPU is recommended for full
+  training; the code automatically uses CUDA when available unless `--device cpu`
+  is specified.
+- External data: no external data, weather forecasts, turbine coordinates, or
+  internet access are required after Python dependencies are installed.
 
-- farm-level data alignment and 288-step window generation;
-- test-visible student feature construction;
-- teacher-student distillation from full training features to test-visible features;
-- temporal convolutional sequence modeling;
-- cross-turbine attention within each wind farm;
-- turbine-specific embeddings and wind-bin calibration;
-- status-aware inference with a hard rule for non-operating turbine states.
+## Dependency Configuration
 
-At test time, only the student model is used. The original test templates are preserved, and predictions are written only into the final `Active Power (kW)` column.
+Create and activate a Python environment, then install the dependencies:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+The main dependencies are `numpy`, `pandas`, `torch`, `tqdm`, and `matplotlib`.
 
 ## File Structure
 
 ```text
 .
-├── config.py          # Shared constants, farm configuration, and default settings
-├── features.py        # Column definitions, CSV loading helpers, and feature utilities
-├── data.py            # Feature engineering, farm alignment, window generation, and scaling
-├── model.py           # PyTorch model, datasets, training loops, and prediction utilities
-├── validation.py      # Validation-window selection and diagnostic metrics
-├── train.py           # Main entry point for training, validation, and test prediction
-└── README.md
+├── config.py                 # Shared constants, farm paths, status encoding
+├── features.py               # SCADA CSV loading and feature engineering
+├── data.py                   # Farm alignment, T x N x C tensors, windowing, scaling
+├── model.py                  # PyTorch datasets, TCN model, losses, train/predict helpers
+├── validation.py             # Validation-window selection and diagnostic tables
+├── train.py                  # Main training, validation, and submission entry point
+├── eda_visualize.py          # Source code for EDA figures in the report
+├── make_preprocessing_diagram.py # Source code for preprocessing pipeline figure
+├── requirements.txt          # Python package requirements
+└── README.md                 # Reproduction instructions
 ```
 
-## How to Run
-
-Run commands from this repository directory. The default command expects the four challenge CSV files to be in the same directory as `train.py`:
+The challenge CSV files should be placed in the directory passed to `--data-dir`:
 
 ```text
 WF1_train.csv
@@ -42,22 +58,50 @@ WF2_train.csv
 WF2_test.csv
 ```
 
-Train both wind farms and generate prediction files:
+## Running Training And Prediction
+
+From this source-code directory, train both wind farms, run internal validation,
+and create the two official-format prediction files:
 
 ```bash
-python train.py --data-dir . --output-dir outputs --team-name WT_Challenge
+python train.py --data-dir /path/to/challenge_csvs --output-dir outputs --team-name WT_Challenge
 ```
 
-Train only one wind farm:
+The default submission outputs are:
 
-```bash
-python train.py --farm WF1 --data-dir . --output-dir outputs_wf1
+```text
+outputs/ICQSR2026_WT_Challenge_WF1_test.csv
+outputs/ICQSR2026_WT_Challenge_WF2_test.csv
 ```
 
-Skip internal validation and train final submission models only:
+The same run also writes the validation tables used for report diagnostics,
+including:
+
+```text
+outputs/validation_metrics.csv
+outputs/validation_by_turbine.csv
+outputs/validation_by_status.csv
+outputs/validation_by_horizon.csv
+outputs/validation_by_wind_bin.csv
+outputs/validation_top_errors.csv
+```
+
+If the challenge CSV files are one directory above this code directory:
 
 ```bash
-python train.py --skip-validation --data-dir . --output-dir outputs_final
+python train.py --data-dir .. --output-dir ../outputs --team-name WT_Challenge
+```
+
+Run only one farm:
+
+```bash
+python train.py --farm WF1 --data-dir /path/to/challenge_csvs --output-dir outputs_wf1
+```
+
+Skip validation and train final submission models only:
+
+```bash
+python train.py --skip-validation --data-dir /path/to/challenge_csvs --output-dir outputs_final
 ```
 
 Run a small CPU smoke test:
@@ -76,15 +120,58 @@ python train.py \
   --no-progress
 ```
 
-If the CSV files are stored in a subdirectory, pass that relative path:
+## Regenerating Matplotlib Report Figures
+
+The Matplotlib PNG figures used in the report are generated by the figure scripts
+in this directory.
+
+From this source-code directory:
 
 ```bash
-python train.py --data-dir ./data --output-dir outputs
+python eda_visualize.py --data-dir /path/to/challenge_csvs --output-dir report/fig
+python make_preprocessing_diagram.py --output-dir report/fig
 ```
 
-The default output files are:
+This regenerates:
 
 ```text
-outputs/ICQSR2026_WT_Challenge_WF1_test.csv
-outputs/ICQSR2026_WT_Challenge_WF2_test.csv
+report/fig/WF1_status_power.png
+report/fig/WF2_status_power.png
+report/fig/WF1_wind_power_by_status.png
+report/fig/WF2_wind_power_by_status.png
+report/fig/WF1_wind_power_by_turbine.png
+report/fig/WF2_wind_power_by_turbine.png
+report/fig/WF1_train_tail_vs_test_known_inputs.png
+report/fig/WF2_train_tail_vs_test_known_inputs.png
+report/fig/preprocessing_pipeline.png
 ```
+
+For a faster visual smoke test of the scatter-heavy figures:
+
+```bash
+python eda_visualize.py \
+  --data-dir /path/to/challenge_csvs \
+  --output-dir /tmp/icqsr_report_fig_smoke \
+  --sample-rows 20000
+```
+
+## Report Tables
+
+Most report tables are defined directly in the LaTeX source of the technical
+report. The validation-metrics table is populated from
+`outputs/validation_metrics.csv`, which is generated by `train.py`. The grouped
+diagnostic CSV files listed above provide the source data for the validation
+discussion in the report.
+
+## Method Summary
+
+The forecasting pipeline contains:
+
+- farm-level timestamp alignment into `T x N x C` tensors;
+- 288-step contiguous window generation;
+- train/test feature split for teacher-student learning;
+- temporal convolutional sequence modeling;
+- cross-turbine attention within each wind farm;
+- turbine embeddings, status embeddings, and wind-bin calibration;
+- teacher-student distillation from full training features to test-visible inputs;
+- hard status-aware inference before writing predictions to the test templates.
