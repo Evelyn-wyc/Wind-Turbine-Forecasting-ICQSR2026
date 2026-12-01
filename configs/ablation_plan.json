@@ -1,0 +1,79 @@
+{
+  "protocol": "historical_two_stage_factorial",
+  "seed": 42,
+  "farms": [
+    "WF1",
+    "WF2"
+  ],
+  "folds": {
+    "WF1": {
+      "0": {
+        "validation_start": "2019-12-15 20:10:00",
+        "validation_end": "2019-12-17 20:00:00",
+        "fit_strictly_before": "2019-12-13 20:10:00"
+      },
+      "1": {
+        "validation_start": "2019-12-11 13:10:00",
+        "validation_end": "2019-12-13 13:00:00",
+        "fit_strictly_before": "2019-12-09 13:10:00"
+      },
+      "2": {
+        "validation_start": "2019-12-09 13:10:00",
+        "validation_end": "2019-12-11 13:00:00",
+        "fit_strictly_before": "2019-12-07 13:10:00"
+      }
+    },
+    "WF2": {
+      "0": {
+        "validation_start": "2019-12-28 00:10:00",
+        "validation_end": "2019-12-30 00:00:00",
+        "fit_strictly_before": "2019-12-26 00:10:00"
+      },
+      "1": {
+        "validation_start": "2019-12-21 00:10:00",
+        "validation_end": "2019-12-23 00:00:00",
+        "fit_strictly_before": "2019-12-19 00:10:00"
+      },
+      "2": {
+        "validation_start": "2019-12-13 07:00:00",
+        "validation_end": "2019-12-15 06:50:00",
+        "fit_strictly_before": "2019-12-11 07:00:00"
+      }
+    }
+  },
+  "teacher_epochs": 10,
+  "student_epochs": 20,
+  "average_last": 5,
+  "adaptation_epochs": 5,
+  "lr": 0.001,
+  "adaptation_lr": 0.0001,
+  "weight_decay": 0.0001,
+  "horizon": 288,
+  "stride": 24,
+  "batch_size": 8,
+  "hidden_size": 64,
+  "turbine_emb_dim": 8,
+  "status_emb_dim": 4,
+  "num_regimes": 4,
+  "gate_floor": 0.0,
+  "calib_scale_range": 0.25,
+  "calib_bias_range": 0.05,
+  "residual_range": 0.1,
+  "bias_head": true,
+  "smooth_l1_weight": 1.0,
+  "mse_weight": 1.0,
+  "smooth_weight": 0.01,
+  "distill_weight": 0.25,
+  "regime_weight": 0.08,
+  "threads": 4,
+  "teacher_inputs": "all_original_training_variables",
+  "teacher_attention": true,
+  "attention_off": "zero_student_attention_residual_keep_LayerNorm_and_public_farm_statistics",
+  "primary_metric": "historical_holdout_RMSE_after_fixed_adaptation",
+  "cases": [
+    "direct_attention_off",
+    "direct_attention_on",
+    "kd_attention_off",
+    "kd_attention_on"
+  ]
+}

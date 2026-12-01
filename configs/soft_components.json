@@ -1,0 +1,17 @@
+{
+  "protocol": "soft_power_and_interval_components",
+  "farms": ["WF1", "WF2"],
+  "seeds": [17, 29, 42],
+  "reference_cases": ["direct_attention_off", "soft_core3_attention_off"],
+  "cases": [
+    {"name": "soft_power_only_core3_attention_off", "source": "core3", "loss": "soft", "attention": false, "distill_weight": 0.25, "regime_weight": 0.0},
+    {"name": "soft_interval_only_core3_attention_off", "source": "core3", "loss": "soft", "attention": false, "distill_weight": 0.0, "regime_weight": 0.08}
+  ],
+  "contrasts": [
+    ["full_soft_vs_direct", "direct_attention_off", "soft_core3_attention_off"],
+    ["power_only_vs_direct", "direct_attention_off", "soft_power_only_core3_attention_off"],
+    ["interval_only_vs_direct", "direct_attention_off", "soft_interval_only_core3_attention_off"],
+    ["adding_interval_to_power", "soft_power_only_core3_attention_off", "soft_core3_attention_off"],
+    ["adding_power_to_interval", "soft_interval_only_core3_attention_off", "soft_core3_attention_off"]
+  ]
+}

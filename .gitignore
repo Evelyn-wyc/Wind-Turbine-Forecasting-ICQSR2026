@@ -1,0 +1,16 @@
+data/raw/
+outputs/
+evidence/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pt
+*.pth
+*.csv
+*.xlsx
+*.pdf
+*.png
+*.svg
+*.log
+.venv/
+.DS_Store

@@ -1,5 +1,9 @@
-numpy
-pandas
-torch
-tqdm
-matplotlib
+numpy>=2.0
+pandas>=2.2
+torch>=2.6
+scikit-learn>=1.5
+threadpoolctl>=3.1
+lightgbm>=4.6
+matplotlib>=3.9
+openpyxl>=3.1
+tqdm>=4.66

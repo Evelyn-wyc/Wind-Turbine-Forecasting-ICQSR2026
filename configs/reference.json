@@ -1,0 +1,21 @@
+{
+  "protocol": "reference_core",
+  "status": "implemented",
+  "farms": ["WF1", "WF2"],
+  "seeds": [17, 29, 42],
+  "suite": "core",
+  "training_scope": "full_official_train",
+  "evaluation": "official_test",
+  "validation": false,
+  "teacher_features": "all_original_train_features",
+  "student_features": "original_public_feature_engineering",
+  "teacher_epochs": 10,
+  "student_epochs": 20,
+  "smooth_l1_weight": 1.0,
+  "mse_weight": 1.0,
+  "distill_weight": 0.25,
+  "regime_weight": 0.08,
+  "smooth_weight": 0.01,
+  "attention_off": "remove_attention_residual_and_normalization",
+  "farm_sequence": "all"
+}

@@ -1,0 +1,46 @@
+{
+  "protocol": "bounded_source_and_teacher_attention_controls",
+  "farms": ["WF1", "WF2"],
+  "seeds": [17, 29, 42],
+  "reference_cases": [
+    "direct_attention_off",
+    "soft_shared_attention_off",
+    "soft_core3_attention_off",
+    "bounded_core3_attention_off"
+  ],
+  "cases": [
+    {
+      "name": "bounded_shared_attention_off",
+      "source": "shared",
+      "teacher_attention": true,
+      "reuse_teacher": true,
+      "loss": "bounded",
+      "attention": false
+    },
+    {
+      "name": "soft_core3_teacher_attention_off",
+      "source": "core3",
+      "teacher_attention": false,
+      "reuse_teacher": false,
+      "loss": "soft",
+      "attention": false
+    },
+    {
+      "name": "bounded_core3_teacher_attention_off",
+      "source": "core3",
+      "teacher_attention": false,
+      "reuse_teacher": false,
+      "loss": "bounded",
+      "attention": false
+    }
+  ],
+  "contrasts": [
+    ["bounded_exclusive_source_gain", "bounded_shared_attention_off", "bounded_core3_attention_off"],
+    ["soft_exclusive_source_gain", "soft_shared_attention_off", "soft_core3_attention_off"],
+    ["teacher_attention_gain_soft", "soft_core3_teacher_attention_off", "soft_core3_attention_off"],
+    ["teacher_attention_gain_bounded", "bounded_core3_teacher_attention_off", "bounded_core3_attention_off"],
+    ["bounded_shared_vs_direct", "direct_attention_off", "bounded_shared_attention_off"],
+    ["soft_no_teacher_attention_vs_direct", "direct_attention_off", "soft_core3_teacher_attention_off"],
+    ["bounded_no_teacher_attention_vs_direct", "direct_attention_off", "bounded_core3_teacher_attention_off"]
+  ]
+}

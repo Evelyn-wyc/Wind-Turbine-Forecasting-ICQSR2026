@@ -1,177 +1,82 @@
-# ICQSR 2026 Wind Power Forecasting
+# Distilling Internal Operating Information for Wind Power Forecasting
 
-This directory contains the standalone source code used for the ICQSR 2026 wind
-turbine power forecasting submission and for regenerating the figures/tables
-referenced by the technical report.
+Reference implementation for **"Distilling Internal Operating Information for Wind Power Forecasting"** (ICQSR 2026 Wind Turbine Forecasting Challenge).
 
-The task is to predict turbine-level active power for two wind farms over a
-288-step forecasting horizon. The method trains one model per wind farm and uses
-a teacher-guided status-gated temporal convolutional network. The teacher uses
-all training-available SCADA features, while the deployed student uses only
-features available in the test templates.
-
-## Operating Environment
-
-- OS: Linux is recommended; the code uses only standard Python file paths and
-  should also run on macOS/Windows with the same Python packages.
-- Python: 3.10 or newer.
-- Hardware: CPU is sufficient for smoke tests. CUDA GPU is recommended for full
-  training; the code automatically uses CUDA when available unless `--device cpu`
-  is specified.
-- External data: no external data, weather forecasts, turbine coordinates, or
-  internet access are required after Python dependencies are installed.
-
-## Dependency Configuration
-
-Create and activate a Python environment, then install the dependencies:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-The main dependencies are `numpy`, `pandas`, `torch`, `tqdm`, and `matplotlib`.
-
-## File Structure
+## Repository Structure
 
 ```text
 .
-├── config.py                 # Shared constants, farm paths, status encoding
-├── features.py               # SCADA CSV loading and feature engineering
-├── data.py                   # Farm alignment, T x N x C tensors, windowing, scaling
-├── model.py                  # PyTorch datasets, TCN model, losses, train/predict helpers
-├── validation.py             # Validation-window selection and diagnostic tables
-├── train.py                  # Main training, validation, and submission entry point
-├── eda_visualize.py          # Source code for EDA figures in the report
-├── make_preprocessing_diagram.py # Source code for preprocessing pipeline figure
-├── requirements.txt          # Python package requirements
-└── README.md                 # Reproduction instructions
+├── configs/                  # Experiment and model configuration JSON files
+├── data/
+│   └── manifest.json         # File list, byte sizes, and SHA-256 checksums (data not included)
+├── paper/tools/              # Figure plotting and table formatting utilities
+├── scripts/                  # Training, evaluation, and benchmark entry scripts
+├── src/                      # Core TCN, distillation, feature engineering, and baseline modules
+├── requirements.txt
+└── README.md
 ```
 
-The challenge CSV files should be placed in the directory passed to `--data-dir`:
+### Main Entry Scripts
+
+- `scripts/run_transfer_mechanisms.py`: Trains and scores the Direct baseline and Distill models with shared, three-variable (`core3`), and all-variable teachers (Table 2).
+- `scripts/run_paper_controls.py`: Runs the `Direct+range` auxiliary-supervision control experiments (Table 2).
+- `scripts/run_soft_components.py`: Runs the `Distill: power only` and `Distill: range only` loss-ablation experiments reusing fitted `core3` teachers (Table 2).
+- `scripts/run_external_trees.py`: Trains and evaluates the four tree-based benchmarks (`Random Forest`, `Extra Trees`, `HGB`, and `LightGBM`, Table 3).
+- `scripts/run_external_neural.py`: Trains and evaluates the external neural benchmarks (`MLP` and `GRU`, Table 3).
+- `scripts/import_external_benchmarks.py`: Aggregates and verifies metrics across all external benchmarks.
+- `paper/tools/problem_setting.py` & `paper/tools/forecast_examples.py`: Generates the wind–power density plot (Figure 1) and turbine-level forecast comparisons (Figure 3).
+
+## Data Availability & Setup
+
+The SCADA datasets (`WF1_train.csv`, `WF1_test.csv`, `WF2_train.csv`, `WF2_test.csv`) and test-period power labels (`ICQSR2026_WF1_test.xlsx`, `ICQSR2026_WF2_test.xlsx`) originate from the [2026 INFORMS ICQSR Data Challenge](https://www.ds.cityu.edu.hk/icqsr2026/data-challenge.html). External redistribution is prohibited by the data providers, so raw data files are excluded from this repository.
+
+If you have authorized access to the competition files, place them in `data/raw/competition/`:
 
 ```text
-WF1_train.csv
-WF1_test.csv
-WF2_train.csv
-WF2_test.csv
+data/raw/competition/
+├── WF1_train.csv
+├── WF1_test.csv
+├── WF2_train.csv
+├── WF2_test.csv
+├── ICQSR2026_WF1_test.xlsx
+└── ICQSR2026_WF2_test.xlsx
 ```
 
-## Running Training And Prediction
+Expected file sizes and SHA-256 digests are recorded in `data/manifest.json`.
 
-From this source-code directory, train both wind farms, run internal validation,
-and create the two official-format prediction files:
+## Environment Installation
+
+Tested with Python 3.12, PyTorch 2.6 (CUDA 12.4 for GPU runs; CPU also supported), NumPy 2.4, pandas 3.0, scikit-learn 1.8, LightGBM 4.6, and Matplotlib 3.10.
 
 ```bash
-python train.py --data-dir /path/to/challenge_csvs --output-dir outputs --team-name WT_Challenge
+pip install -r requirements.txt
 ```
 
-The default submission outputs are:
+## Reproducing Experiments
 
-```text
-outputs/ICQSR2026_WT_Challenge_WF1_test.csv
-outputs/ICQSR2026_WT_Challenge_WF2_test.csv
-```
+Run commands from the repository root.
 
-The same run also writes the validation tables used for report diagnostics,
-including:
-
-```text
-outputs/validation_metrics.csv
-outputs/validation_by_turbine.csv
-outputs/validation_by_status.csv
-outputs/validation_by_horizon.csv
-outputs/validation_by_wind_bin.csv
-outputs/validation_top_errors.csv
-```
-
-If the challenge CSV files are one directory above this code directory:
+### 1. Within-Framework Distillation and Controls (Table 2)
 
 ```bash
-python train.py --data-dir .. --output-dir ../outputs --team-name WT_Challenge
+# Main teacher-source comparison (Direct, shared, three-variable, all-variable teachers)
+python scripts/run_transfer_mechanisms.py --stage check
+python scripts/run_transfer_mechanisms.py --stage train --suite all --device cuda --output-dir outputs/transfer_mechanisms_gpu
+python scripts/run_transfer_mechanisms.py --stage score --suite all --output-dir outputs/transfer_mechanisms_gpu
+
+# Loss-component ablations (power-only and range-only distillation)
+python scripts/run_soft_components.py --stage check --reference-run outputs/transfer_mechanisms_gpu
+python scripts/run_soft_components.py --stage train --reference-run outputs/transfer_mechanisms_gpu --device cuda --output-dir outputs/soft_components_gpu
+python scripts/run_soft_components.py --stage score --reference-run outputs/transfer_mechanisms_gpu --output-dir outputs/soft_components_gpu
+
+# Direct+range control
+python scripts/run_paper_controls.py --stage interval --output-dir outputs/paper_controls_gpu
 ```
 
-Run only one farm:
+### 2. Independent Tree-Based and Neural Benchmarks (Table 3)
 
 ```bash
-python train.py --farm WF1 --data-dir /path/to/challenge_csvs --output-dir outputs_wf1
+python scripts/run_external_trees.py --out outputs/external_benchmarks/trees
+python scripts/run_external_neural.py --out outputs/external_benchmarks/neural
+python scripts/import_external_benchmarks.py --run-dir outputs/external_benchmarks --output-dir evidence/external_benchmarks
 ```
-
-Skip validation and train final submission models only:
-
-```bash
-python train.py --skip-validation --data-dir /path/to/challenge_csvs --output-dir outputs_final
-```
-
-Run a small CPU smoke test:
-
-```bash
-python train.py \
-  --farm WF1 \
-  --quick \
-  --device cpu \
-  --max-windows 2 \
-  --teacher-epochs 1 \
-  --student-epochs 1 \
-  --batch-size 1 \
-  --validation-match-stride 288 \
-  --output-dir outputs_smoke \
-  --no-progress
-```
-
-## Regenerating Matplotlib Report Figures
-
-The Matplotlib PNG figures used in the report are generated by the figure scripts
-in this directory.
-
-From this source-code directory:
-
-```bash
-python eda_visualize.py --data-dir /path/to/challenge_csvs --output-dir report/fig
-python make_preprocessing_diagram.py --output-dir report/fig
-```
-
-This regenerates:
-
-```text
-report/fig/WF1_status_power.png
-report/fig/WF2_status_power.png
-report/fig/WF1_wind_power_by_status.png
-report/fig/WF2_wind_power_by_status.png
-report/fig/WF1_wind_power_by_turbine.png
-report/fig/WF2_wind_power_by_turbine.png
-report/fig/WF1_train_tail_vs_test_known_inputs.png
-report/fig/WF2_train_tail_vs_test_known_inputs.png
-report/fig/preprocessing_pipeline.png
-```
-
-For a faster visual smoke test of the scatter-heavy figures:
-
-```bash
-python eda_visualize.py \
-  --data-dir /path/to/challenge_csvs \
-  --output-dir /tmp/icqsr_report_fig_smoke \
-  --sample-rows 20000
-```
-
-## Report Tables
-
-Most report tables are defined directly in the LaTeX source of the technical
-report. The validation-metrics table is populated from
-`outputs/validation_metrics.csv`, which is generated by `train.py`. The grouped
-diagnostic CSV files listed above provide the source data for the validation
-discussion in the report.
-
-## Method Summary
-
-The forecasting pipeline contains:
-
-- farm-level timestamp alignment into `T x N x C` tensors;
-- 288-step contiguous window generation;
-- train/test feature split for teacher-student learning;
-- temporal convolutional sequence modeling;
-- cross-turbine attention within each wind farm;
-- turbine embeddings, status embeddings, and wind-bin calibration;
-- teacher-student distillation from full training features to test-visible inputs;
-- hard status-aware inference before writing predictions to the test templates.

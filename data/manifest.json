@@ -1,0 +1,29 @@
+{
+  "source": "Locally supplied ICQSR competition files; redistribution permission not asserted.",
+  "files": {
+    "ICQSR2026_WF1_test.xlsx": {
+      "sha256": "47b8d6f182b48210c31b0513631b881ffbcebda337fab78e5f3ec4a2ac5fe85e",
+      "bytes": 510821
+    },
+    "ICQSR2026_WF2_test.xlsx": {
+      "sha256": "6d25a7655e821da86526eed06177365ea982cf15ecef466c3a82b66e4b255f63",
+      "bytes": 512279
+    },
+    "WF1_test.csv": {
+      "sha256": "0d7bb436eabf67f78ff1295bcb9c54490083c1556bb7f507234703e017151692",
+      "bytes": 522303
+    },
+    "WF1_train.csv": {
+      "sha256": "1c0160197b58f849a880ec42f3de08b3ba778080970408203fd763dcea01c0a2",
+      "bytes": 318025298
+    },
+    "WF2_test.csv": {
+      "sha256": "9879941c147eb570bd0fe9bc9710e2d00ba9bc3fe5932ce40ddab092d7753f52",
+      "bytes": 500103
+    },
+    "WF2_train.csv": {
+      "sha256": "a858be9f3fdf549447ce89dfab7fc8ae974038307eb73bd210f849b36eee1865",
+      "bytes": 288600022
+    }
+  }
+}
